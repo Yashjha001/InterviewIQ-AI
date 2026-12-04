@@ -237,8 +237,8 @@ def generate_resume_feedback(
     ats_score: int,
     matched_skills: List[str],
     missing_skills: List[str],
-    model: str = "llama-3.3-70b-versatile",
-    fallback_model: str = "llama-3.1-8b-instant",
+    model: str = "openai/gpt-oss-120b",
+    fallback_model: str = "openai/gpt-oss-20b",
 ) -> Dict:
     """
     Generate structured ATS feedback. Returns a dict (parsed JSON) with a
@@ -266,7 +266,8 @@ def generate_resume_feedback(
                 {"role": "user", "content": prompt},
             ],
             temperature=0.3,         # lower = more consistent ATS judgments
-            max_tokens=1500,
+            max_completion_tokens=1500,
+            reasoning_format="hidden",
             response_format={"type": "json_object"},  # if supported by model
         )
         return response.choices[0].message.content
