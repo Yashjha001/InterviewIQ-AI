@@ -1,49 +1,41 @@
-import NextAuth from "next-auth";
 
-import GoogleProvider from "next-auth/providers/google";
+// This endpoint must execute at request time,
+// not during the Vercel build.
+export const dynamic = "force-dynamic";
 
-import GitHubProvider from "next-auth/providers/github";
+export async function GET() {
+  const backendUrl = process.env.NEXT_PUBLIC_API_URL;
 
-const handler = NextAuth({
+  if (!backendUrl) {
+    return Response.json(
+      { status: "failed", message: "Backend URL not configured" },
+      { status: 500 }
+    );
+  }
 
-  providers: [
-
-    GoogleProvider({
-
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-
-    GitHubProvider({
-
-      clientId: process.env.GITHUB_ID!,
-
-      clientSecret: process.env.GITHUB_SECRET!,
-    }),
-  ],
-
-  secret: process.env.NEXTAUTH_SECRET,
-
-  session: {
-    strategy: "jwt",
-    maxAge: 24 * 60 * 60,
-  },
-
-  callbacks: {
-    async jwt({ token, user }) {
-      if (user?.id) {
-        token.sub = user.id;
+  try {
+    const response = await fetch(
+      `${backendUrl.replace(/\/$/, "")}/health`,
+      {
+        method: "GET",
+        cache: "no-store",
       }
-      return token;
-    },
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.sub || session.user.email || "";
-      }
-      return session;
-    },
-  },
-});
+    );
 
-export { handler as GET, handler as POST };
+    if (!response.ok) {
+      return Response.json(
+        { status: "failed", backendStatus: response.status },
+        { status: 502 }
+      );
+    }
+
+    return Response.json({ status: "pinged" });
+  } catch (error) {
+    console.error("Backend ping failed:", error);
+
+    return Response.json(
+      { status: "failed", message: "Backend unavailable" },
+      { status: 503 }
+    );
+  }
+}
